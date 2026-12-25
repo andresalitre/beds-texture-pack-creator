@@ -2,6 +2,19 @@
 
 App para crear paquetes de texturas de camas de Minecraft: eliges una cama, pones una imagen encima, la ves en 3D y descargas el pack listo (`.zip` para Java o `.mcpack` para Bedrock). También puede editar un pack que ya exista.
 
+## Descargar
+
+**[Descargar Taller de camas.exe](https://github.com/andresalitre/beds-texture-pack-creator/releases/latest/download/Taller-de-camas.exe)** (Windows de 64 bits, 8 MB)
+
+Ábrelo con doble clic. No hay que instalar nada ni ejecutar comandos.
+
+- Si aparece «Windows protegió su PC», pulsa **Más información** y luego **Ejecutar de todas formas**. Sale porque el programa no tiene firma digital.
+- Si la ventana no abre, instala [WebView2 de Microsoft](https://go.microsoft.com/fwlink/p/?LinkId=2124703). Windows 11 ya lo trae y Windows 10 casi siempre también.
+
+---
+
+Lo que sigue es solo para quien quiera modificar el código.
+
 ## Contenido
 
 - `src/app.html`: toda la app (interfaz, vista 3D y generación de packs), versión 1.4.
