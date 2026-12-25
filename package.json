@@ -1,0 +1,11 @@
+{
+  "name": "taller-de-camas",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Crea texture packs de camas para Minecraft",
+  "scripts": { "build": "python3 build.py" },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^5.0.0",
+    "@fontsource/jersey-15": "^5.0.0"
+  }
+}

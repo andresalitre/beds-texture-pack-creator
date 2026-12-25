@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taller de camas</title>
+<meta name="claude:search" content="Creador de paquetes de texturas de Minecraft solo para camas. Se elige una de las 16 camas, se carga una imagen, se ajusta sobre la cama entera con vista previa 3D y se descarga el paquete listo. Interfaz de estilo pixel art con el color de la lana elegida de fondo. Bed texture pack maker, resource pack generator.">
+<style>
+/*FONTS*/
+:root{color-scheme:light;--ink:#211c2e;--mute:#5a5468;--line:#211c2e;--soft:#e8e4f1;--card:#fff;--go:#2b7a33;--go2:#1b5422;--bad:#b3181f;--wool:#a12722;--onwool:#fff;--px:'Jersey 15',monospace;
+--bd:0 -3px 0 0 var(--line),0 3px 0 0 var(--line),-3px 0 0 0 var(--line),3px 0 0 0 var(--line)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.45 'Figtree Variable',Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button,label{touch-action:manipulation}
+h1,h2{font-family:var(--px);font-weight:400;line-height:1.05;margin:0}
+h2{font-size:30px}
+.b{min-height:44px;margin:3px;padding:4px 14px 8px;border:0;border-radius:0;background:var(--card);box-shadow:var(--bd),inset 0 -4px 0 #cdc6de;cursor:pointer;font:400 22px/1 var(--px);display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .15s}
+.b:hover{background:#f4f1fa}.b:active{box-shadow:var(--bd),inset 0 4px 0 #cdc6de;padding:8px 14px 4px}
+.b.main{background:var(--go);color:#fff;box-shadow:var(--bd),inset 0 -4px 0 var(--go2)}.b.main:hover{background:#256b2c}.b.main:active{box-shadow:var(--bd),inset 0 4px 0 var(--go2)}
+.b:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #1f6feb;outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;height:100vh;height:100dvh;grid-template:auto minmax(0,1fr)/224px minmax(0,1fr) 332px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--ink);color:#fff}
+header h1{font-size:42px;flex:1}header .b{--line:#000;color:var(--ink)}header .b.main{color:#fff}
+#count{color:#cfc8e0}
+#beds{overflow:auto;padding:14px 12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;scrollbar-color:#8d85a3 transparent;scrollbar-width:thin}
+#pack{grid-column:1/-1;margin:3px;padding:12px;background:#fff;display:grid;gap:3px;font-size:14px;line-height:1.3;color:var(--mute)}#pack b{font:400 22px/1.05 var(--px);color:var(--ink);overflow-wrap:anywhere}
+#pack div{display:flex;gap:12px;align-items:center;margin-top:6px}#pack .b{color:var(--ink);flex:1;min-height:40px;font-size:20px;padding-inline:8px}#pack.on{box-shadow:var(--bd)}#pack .lk{color:var(--ink)}
+.slot{position:relative;display:grid}
+.bed{border:0;margin:3px;background:var(--card);padding:10px 4px 6px;cursor:pointer;display:grid;justify-items:center;gap:4px;font:400 19px/1 var(--px);position:relative;transition:background-color .15s}
+.bed canvas{width:44px;height:88px;image-rendering:pixelated}
+.bed:hover{background:#f4f1fa;box-shadow:0 -3px 0 0 #a79fbd,0 3px 0 0 #a79fbd,-3px 0 0 0 #a79fbd,3px 0 0 0 #a79fbd}
+.bed[aria-pressed=true]{background:var(--wool);color:var(--onwool);box-shadow:var(--bd)}
+.bed.done::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;background:var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' fill='%23fff'%3E%3Cpath d='M1 4h1v1h1v1h1V5h1V4h1V3h1V2h1v1H7v1H6v1H5v1H4v1H3V6H2V5H1z'/%3E%3C/svg%3E") center/18px no-repeat}
+.x{position:absolute;top:3px;right:3px;width:32px;height:32px;border:0;box-shadow:-3px 0 0 var(--line),0 3px 0 var(--line);background:#fff;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}.x:hover{background:var(--bad);color:#fff}
+#stage{position:relative;overflow:hidden;background:repeating-conic-gradient(#ffffff12 0 25%,#0000 0 50%) 0 0/64px 64px,var(--wool);border-inline:3px solid var(--line)}
+#ed{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#ed.grab{cursor:grabbing!important}
+#mini{position:absolute;left:0;top:0;display:flex;background:#fff;box-shadow:var(--bd)}
+#mini button{width:44px;height:44px;border:0;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:background-color .15s}
+#mini button+button{border-left:3px solid var(--line)}#mini button:hover{background:var(--soft)}#mini #del:hover{background:var(--bad);color:#fff}
+#mini button:focus-visible{outline-offset:-3px}#spin{cursor:grab!important;touch-action:none}
+#empty{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;box-shadow:var(--bd);padding:14px 16px;text-align:center;width:min(330px,calc(100% - 30px))}
+#empty p{margin:0 0 10px}
+#stage.drop::after{content:"Suelta la imagen o el pack aquí";position:absolute;inset:12px;border:6px dashed #fff;background:#211c2ed0;color:#fff;display:grid;place-items:center;font:400 40px var(--px)}
+aside{overflow:auto;background:#fff;display:flex;flex-direction:column;scrollbar-color:#8d85a3 transparent;scrollbar-width:thin}
+#pv{position:sticky;top:0;z-index:1;flex:none;height:253px;border-bottom:3px solid var(--line);background:#8fc3fb}
+#v3{width:100%;height:100%;cursor:grab;touch-action:none;display:block}#v3:active{cursor:grabbing}
+#zb{position:absolute;right:8px;top:50%;translate:0 -50%;width:30px;height:168px;display:grid;grid-template-rows:30px 1fr 30px;justify-items:center;background:#211c2e8c;color:#fff}
+#zb button{width:30px;height:30px;border:0;background:none;cursor:pointer;padding:0;display:grid;place-items:center;transition:background-color .15s}#zb button:hover{background:#211c2e}
+#zb input[type=range]{writing-mode:vertical-lr;direction:rtl;width:30px;height:100%;min-height:0;background:linear-gradient(#ffffff80,#ffffff80) center/2px 100% no-repeat}
+#zb input::-webkit-slider-thumb{width:14px;height:8px;background:#fff;box-shadow:none}#zb input::-moz-range-thumb{width:14px;height:8px;background:#fff;box-shadow:none}
+#ctl{padding:16px 18px 20px;display:grid;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>.b{flex:1 1 0;padding-inline:6px;white-space:nowrap}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lk{border:0;background:none;min-height:32px;padding:0 2px;font:500 15px 'Figtree Variable',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#tools{gap:18px}#tools h3{font:400 21px/1 var(--px);margin:0}
+.lk{color:var(--mute)}.lk:hover{color:var(--ink)}
+#parts{display:grid;grid-template-columns:126px 1fr;gap:16px;align-items:center}
+#sk{position:relative;width:126px;height:198px}#sk canvas{width:100%;height:100%;display:block}
+#sk button{position:absolute;border:0;padding:0;background:none;cursor:pointer;transition:background-color .15s}
+#sk button[aria-pressed=false]{background:#ffffffc4}#sk button:hover{background:#ffffff59}
+#sk button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+#sk button.hi{box-shadow:inset 0 0 0 3px var(--wool)}
+#pl{display:grid}#pl button{display:flex;align-items:center;gap:10px;min-height:33px;border:0;background:none;padding:0 6px;text-align:left;font:500 15px/1.15 'Figtree Variable',sans-serif;color:var(--mute);cursor:pointer;transition:background-color .15s}
+#pl button:hover,#pl button.hi{background:#f1eef7}#pl button[aria-pressed=true]{color:var(--ink)}
+#pl i{flex:none;width:18px;height:18px;box-shadow:inset 0 0 0 2px #b5adc6;display:grid;place-items:center}
+#pl [aria-pressed=true] i{background:var(--wool);color:var(--onwool);box-shadow:none}#pl [aria-pressed=false] svg{visibility:hidden}
+#tools .b{--line:#cbc4da;min-height:40px;font-size:20px;margin:2px;box-shadow:0 -2px 0 0 var(--line),0 2px 0 0 var(--line),-2px 0 0 0 var(--line),2px 0 0 0 var(--line)}#tools .b:hover{--line:var(--ink);background:#fff}#tools .b:active{background:#eeeaf5;padding:4px 6px 8px}
+label.s{display:grid;grid-template-columns:74px 1fr 50px;align-items:center;gap:10px;font:500 15px/1 'Figtree Variable',sans-serif;min-height:36px}
+label.s output{text-align:right;font-variant-numeric:tabular-nums;order:3;color:var(--mute)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;cursor:pointer;background:linear-gradient(90deg,var(--wool) var(--v,0%),#dfdaea var(--v,0%)) center/100% 6px no-repeat}
+#rot{background:linear-gradient(#a79fbd,#a79fbd) center/2px 14px no-repeat,linear-gradient(#dfdaea,#dfdaea) center/100% 6px no-repeat}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:20px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:12px;height:20px;border:0;border-radius:0;background:var(--ink)}
+summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:28px}#keys{margin:8px 0 0;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 14px;font-size:15px}kbd{font:400 17px/1 var(--px);color:var(--ink);background:#fff;box-shadow:inset 0 0 0 2px #cbc4da;padding:3px 7px;margin-right:2px;display:inline-block}
+fieldset{border:0;margin:0;padding:0}legend{font:400 21px/1.2 var(--px);padding:0;margin-bottom:8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--line);box-shadow:var(--bd);margin:3px}
+.seg label{position:relative;display:grid;place-items:center;text-align:center;min-height:44px;padding:4px;cursor:pointer;background:#fff;font:400 20px/1 var(--px)}
+.seg input{position:absolute;opacity:0;inset:0}.seg label:hover{background:#f4f1fa}
+.seg label:has(:checked){background:var(--ink);color:#fff}.seg label:has(:focus-visible){outline:3px solid #1f6feb;outline-offset:3px;z-index:1}
+@media(max-width:1080px){#app{grid-template-columns:128px minmax(0,1fr) 288px}#beds{grid-template-columns:1fr}#count{display:none}}
+@media(max-width:760px){html,body{height:auto}#app{height:auto;grid-template:auto auto auto auto/minmax(0,1fr)}header{flex-wrap:wrap;gap:6px;padding:10px 12px}header h1{font-size:36px;flex-basis:100%}header .b{flex:1 1 auto;font-size:20px;padding-inline:8px}
+#beds{display:flex;overflow-x:auto;padding:10px 12px}#pack{flex:0 0 172px}.slot{flex:0 0 92px}#stage{height:66vh;min-height:430px;border-inline:0;border-block:3px solid var(--line)}#pv{position:relative;top:auto}}
+</style>
+<div id="app">
+<header><h1>Taller de camas</h1><span id="count"></span><button class="b" id="change"><svg viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 1h2v1h1v1h1v1h1v1H7v4H5V5H2V4h1V3h1V2h1zM1 8h2v2h6V8h2v4H1z"/></svg><span id="changeT">Cargar imagen</span></button><button class="b" id="undo" disabled><svg viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 1h2v2h4v1h1v1h1v4h-1v1H9v1H4V9h4V8h1V6H8V5H5v2H3V6H2V5H1V3h1V2h1z"/></svg>Deshacer</button><button class="b main" id="open"><svg viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 1h2v4h3v1H9v1H8v1H7v1H5V8H4V7H3V6H2V5h3zM1 8h2v2h6V8h2v4H1z"/></svg>Guardar y descargar</button></header>
+<input type="file" id="pkF" accept=".zip,.mcpack" hidden>
+<nav id="beds" aria-label="Elige la cama que quieres reemplazar"></nav>
+<main id="stage"><canvas id="ed" tabindex="0" aria-label="Cama entera. Arrastra la imagen para moverla; flechas para ajustar."></canvas>
+<div id="mini" role="toolbar" aria-label="Acciones de la imagen" hidden><button id="del" title="Borrar (Supr)" aria-label="Borrar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button id="flip" title="Espejo (E)" aria-label="Espejo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="3 2"/><path d="M9 7v10H3z"/><path d="M15 7v10h6z" fill="currentColor"/></svg></button><button id="spin" title="Arrastra para girar; clic: 90° (R)" aria-label="Rotar 90 grados. Arrastra para girar libremente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M17.5 2v5h-5"/></svg></button></div>
+<div id="empty"><p id="emptyT"></p><button class="b main" id="pick">Cargar imagen</button></div></main>
+<aside><div id="pv"><canvas id="v3" aria-label="Vista previa en 3D. Arrastra para girar; rueda del mouse para acercar o alejar."></canvas>
+<div id="zb"><button id="zi" title="Acercar" aria-label="Acercar"><svg viewBox="0 0 12 12" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 1h2v4h4v2H7v4H5V7H1V5h4z"/></svg></button><input type="range" id="zv" min="0" max="100" aria-label="Distancia de la vista 3D"><button id="zo" title="Alejar" aria-label="Alejar"><svg viewBox="0 0 12 12" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M1 5h10v2H1z"/></svg></button></div></div>
+<div id="ctl">
+<div class="bar"><h2 id="name"></h2></div>
+<div id="tools" style="display:grid;gap:14px">
+<div role="group" aria-labelledby="skT"><div class="bar" style="margin-bottom:8px"><h3 id="skT">Partes que cubre</h3><button class="lk" id="all">Activar todas</button></div><div id="parts"><div id="sk"></div><div id="pl"></div></div></div>
+<div style="display:grid;gap:8px"><h3>Ajuste</h3>
+<div class="row"><button class="b" id="fill">Rellenar</button><button class="b" id="fit">Ver completa</button></div>
+<label class="s" for="zoom">Tamaño<output id="zoomO"></output><input type="range" id="zoom" min="0" max="1000"></label>
+<label class="s" for="rot">Giro<output id="rotO"></output><input type="range" id="rot" min="-180" max="180" step="1"></label>
+<label class="s" for="alpha">Opacidad<output id="alphaO"></output><input type="range" id="alpha" min="10" max="100"></label>
+
+</div>
+<details><summary>Atajos de teclado</summary><p id="keys"><span><kbd>Supr</kbd> borrar</span><span><kbd>E</kbd> espejo</span><span><kbd>R</kbd> rotar</span><span><kbd>Esc</kbd> soltar</span><span><kbd>Ctrl Z</kbd> deshacer</span></p></details>
+</div>
+<p id="tip" style="margin:0;color:var(--mute)"></p>
+</div></aside>
+</div>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="iconF" accept="image/*" hidden>
+
+<style>
+dialog{border:0;box-shadow:var(--bd);padding:0;width:min(560px,calc(100vw - 30px));max-height:calc(100dvh - 30px);color:var(--ink);background:var(--soft)}
+dialog::backdrop{background:#211c2ed0}
+#dl{padding:0 20px 20px;display:grid;gap:16px}
+#dl h2{font-size:32px;background:var(--ink);color:#fff;margin:0 -20px;padding:12px 20px}
+#dl .top{display:grid;grid-template-columns:118px 1fr;gap:16px;align-items:start}
+#icon{width:112px;height:112px;margin:3px;box-shadow:var(--bd);display:block}
+#dl .f{display:grid;gap:6px;font:400 21px/1 var(--px);margin-bottom:12px}
+#dl input[type=text]{height:44px;border:3px solid var(--line);background:#fff;padding:0 10px;font:400 16px 'Figtree Variable',sans-serif;width:100%;border-radius:0}
+#dl .row>.b{flex:1 1 auto;padding-inline:10px}#dlP{margin:0;background:#fff;padding:12px 14px}#hint{margin:0;color:var(--mute)}#msg{margin:0;font-weight:600}
+#msg.bad{color:#a3141a}
+#toast .lk{color:#fff}#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;box-shadow:0 0 0 3px #fff;padding:10px 16px;max-width:calc(100vw - 30px);width:max-content;z-index:9;display:flex;align-items:center;gap:12px}
+</style>
+<dialog id="dlg" aria-labelledby="dlT"><form id="dl" method="dialog">
+<h2 id="dlT">Guardar texture pack</h2>
+<p id="dlP" hidden></p>
+<div class="top"><div id="dlI"><canvas id="icon" width="256" height="256" aria-label="Icono del paquete"></canvas><button type="button" class="b" id="iconB" style="width:112px;margin-top:12px;padding-inline:2px">Cambiar</button></div>
+<div><label class="f" for="pn">Nombre del paquete<input type="text" id="pn" maxlength="48" autocomplete="off"></label><label class="f" for="pd" id="dlD">Descripción<input type="text" id="pd" maxlength="80" autocomplete="off"></label></div></div>
+<fieldset id="dlE"><legend>Para qué Minecraft</legend><div class="seg"><label><input type="radio" name="ed" value="java" checked>Java (.zip)</label><label><input type="radio" name="ed" value="bedrock">Bedrock (.mcpack)</label></div></fieldset>
+<fieldset><legend>Calidad de la imagen</legend><div class="seg"><label><input type="radio" name="res" value="8">512 px</label><label><input type="radio" name="res" value="16" checked>1024 px</label><label><input type="radio" name="res" value="32">2048 px</label></div></fieldset>
+<p id="hint"></p><p id="msg" role="status" hidden></p>
+<div class="row"><button type="button" class="b" id="close">Volver</button><button type="button" class="b" id="inst" hidden>Instalar en Minecraft</button><button type="button" class="b main" id="save">Descargar</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU" class="lk" hidden>Deshacer</button></div>
+<script>
+{
+'use strict';
+const BASES='/*BASES*/';
+const BEDS=[['white','Blanca','#8d969c'],['light_gray','Gris claro','#7d7d74'],['gray','Gris','#4b5558'],['black','Negra','#35343d'],['brown','Marrón','#6b3f21'],['red','Roja','#9c2520'],['orange','Naranja','#d55a02'],['yellow','Amarilla','#dc9b0a'],['lime','Lima','#58a013'],['green','Verde','#46600f'],['cyan','Cian','#0f7476'],['light_blue','Azul claro','#1c82bd'],['blue','Azul','#2f3b93'],['purple','Morada','#5c1a92'],['magenta','Magenta','#95268c'],['pink','Rosa','#c85580']];
+const IDX=Object.fromEntries(BEDS.map((b,i)=>[b[0],i]));
+const $=i=>document.getElementById(i), desk=window.desk||null;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const beds={}; let picked=true, sel='red', hist=[], sheet, icon=null, downloads=null, loadFor='red';
+
+const JAVA=[[6,6,16,16,6,6],[6,28,16,16,6,22],[0,6,6,16,0,6],[0,28,6,16,0,22],[22,6,6,16,22,6],[22,28,6,16,22,22],[6,0,16,6,6,0],[22,22,16,6,6,38,1]];
+const BEDROCK=[[0,6,28,32,0,6],[6,0,16,6,6,0],[22,0,16,6,6,38,1]];
+const PARTS=[['head','Cabecera',[6,2,16,4],'1/2'],['left','Costado',[2,6,4,32],'2/1/4'],['pillow','Almohada',[6,6,16,8],'2/2'],['right','Costado',[22,6,4,32],'2/3/4'],['blanket','Manta',[6,14,16,24],'3/2'],['foot','Frente',[6,38,16,4],'4/2']];
+const RECT=Object.fromEntries(PARTS.map(p=>[p[0],p[2]])),TOP=['pillow','blanket'];
+const rects=b=>b.parts.map(k=>RECT[k]);
+const FLAP={head:[6,0,16,6],left:[0,6,6,32],right:[22,6,6,32],foot:[6,38,16,6]};
+const shown=b=>[[6,6,16,32],...(b?b.parts:[]).filter(k=>FLAP[k]).map(k=>FLAP[k])];
+const box=q=>{const x=Math.min(...q.map(r=>r[0])),y=Math.min(...q.map(r=>r[1]));return[x,y,Math.max(...q.map(r=>r[0]+r[2]))-x,Math.max(...q.map(r=>r[1]+r[3]))-y]};
+
+function piece(g,src,S,sx,sy,w,h,dx,dy,flip,D=S){
+  g.save();g.translate(dx*D,dy*D);if(flip){g.translate(0,h*D);g.scale(1,-1)}
+  g.drawImage(src,sx*S,sy*S,w*S,h*S,0,0,w*D,h*D);g.restore()}
+
+function place(g,b,S){
+  const k=b.w/b.img.width;g.translate(b.x*S,b.y*S);g.rotate(b.rot*Math.PI/180);g.scale(b.flip?-1:1,1);g.scale(k*S,k*S);
+  g.drawImage(b.img,-b.img.width/2,-b.img.height/2)}
+
+const bases={},base0=id=>bases[id]||{im:sheet,k:1,o:IDX[id]*64};
+function cross(id,S){
+  const c=mk(28*S,44*S),g=c.getContext('2d'),{im,k,o}=base0(id),b=beds[id];
+  g.imageSmoothingEnabled=k>S;g.imageSmoothingQuality='high';
+  for(const[x,y,w,h,dx,dy,f]of JAVA){g.save();g.translate(dx*S,dy*S);if(f){g.translate(0,h*S);g.scale(1,-1)}g.drawImage(im,o+x*k,y*k,w*k,h*k,0,0,w*S,h*S);g.restore()}
+  if(b){
+    const l=mk(28*S,44*S),q=l.getContext('2d');q.imageSmoothingQuality='high';place(q,b,S);
+    g.save();g.beginPath();for(const r of rects(b))g.rect(r[0]*S,r[1]*S,r[2]*S,r[3]*S);g.clip();
+    g.globalAlpha=b.alpha;g.drawImage(l,0,0);g.restore()}
+  return c}
+
+function atlas(id,S,map){
+  const c=mk(64*S,64*S),g=c.getContext('2d'),{im,k,o}=base0(id),x=cross(id,S);g.imageSmoothingEnabled=k>S;
+  const base=(sx,sy,w,h,dx,dy)=>g.drawImage(im,o+sx*k,sy*k,w*k,h*k,dx*S,dy*S,w*S,h*S);
+  if(map===JAVA){base(28,6,16,16,28,6);base(28,28,16,16,28,28);base(50,0,12,24,50,0)}
+  else{base(28,6,16,16,28,6);base(28,28,16,16,28,22);[[0,38],[12,38],[0,44],[12,44]].forEach(([a,b],i)=>base(50,6*i,12,6,a,b))}
+  for(const[ax,ay,w,h,dx,dy,f]of map)piece(g,x,S,dx,dy,w,h,ax,ay,f);
+  return c}
+
+function blocks(id,S){
+  const x=cross(id,S),{im,k,o}=base0(id),out={};
+  const face=fn=>{const c=mk(16*S,16*S),g=c.getContext('2d');g.imageSmoothingEnabled=false;fn(g);return c};
+  const top=y=>face(g=>piece(g,x,S,6,y,16,16,0,0));
+  const side=(sx,sy,w,h,rot,legs)=>face(g=>{
+    g.save();g.translate(8*S,10*S);
+    if(rot==='v')g.scale(1,-1);else g.rotate(rot*Math.PI/2);
+    g.drawImage(x,sx*S,sy*S,w*S,h*S,-w*S/2,-h*S/2,w*S,h*S);g.restore();
+    for(const[dx,lx,ly]of legs)g.drawImage(im,o+lx*k,ly*k,3*k,3*k,dx*S,13*S,3*S,3*S)});
+  const L=[[0,53,3],[3,56,3],[6,56,0]],R=[[7,56,0],[10,59,3],[13,50,3]],E=[[0,53,3],[3,56,3],[10,59,3],[13,50,3]];
+  out.head_up=top(6);out.foot_up=top(22);
+  out.head_east=side(22,6,6,16,1,R);out.head_west=side(0,6,6,16,-1,L);
+  out.foot_east=side(22,22,6,16,1,L);out.foot_west=side(0,22,6,16,-1,R);
+  out.foot_south=side(6,38,16,6,0,E);out.head_north=side(6,0,16,6,2,E);
+  return out}
+
+const CRC=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+const crc=u=>{let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return~c>>>0};
+function zip(files){
+  const e=new TextEncoder,d=new Date,t=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  const parts=[],cen=[];let off=0,cs=0;
+  for(const[name,data,old]of files){
+    const n=old&&name===old.name?old.raw:e.encode(name),u=old?old.data:typeof data==='string'?e.encode(data):data,c=old?old.crc:crc(u),full=old?old.size:u.length;
+    const mid=v=>{v.setUint16(0,20,true);v.setUint16(2,old?old.flag:0x800,true);v.setUint16(4,old?old.method:0,true);v.setUint16(6,t,true);v.setUint16(8,dt,true);v.setUint32(10,c,true);v.setUint32(14,u.length,true);v.setUint32(18,full,true);v.setUint16(22,n.length,true)};
+    const l=new Uint8Array(30),lv=new DataView(l.buffer);lv.setUint32(0,0x04034b50,true);mid(new DataView(l.buffer,4));
+    const h=new Uint8Array(46),hv=new DataView(h.buffer);hv.setUint32(0,0x02014b50,true);hv.setUint16(4,20,true);mid(new DataView(h.buffer,6));hv.setUint32(42,off,true);
+    parts.push(l,n,u);cen.push(h,n);off+=30+n.length+u.length;cs+=46+n.length}
+  const z=new Uint8Array(22),v=new DataView(z.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,cs,true);v.setUint32(16,off,true);
+  return new Blob([...parts,...cen,z],{type:'application/zip'})}
+const png=c=>new Promise((ok,no)=>c.toBlob(async b=>b?ok(new Uint8Array(await b.arrayBuffer())):no(Error('No hay memoria suficiente; prueba con menos calidad.')),'image/png'));
+function unzip(u){
+  const v=new DataView(u.buffer,u.byteOffset,u.length),bad=()=>{throw Error('Ese archivo no es un .zip válido o está dañado.')};
+  let i=u.length-22;for(const min=Math.max(0,i-65535);i>=min&&v.getUint32(i,true)!==0x06054b50;i--);if(i<0||v.getUint32(i,true)!==0x06054b50)bad();
+  let n=v.getUint16(i+10,true),p=v.getUint32(i+16,true);const out=[];if(p===0xffffffff||n===0xffff)throw Error('Ese paquete es demasiado grande para abrirlo aquí.');
+  while(n--){if(p+46>u.length||v.getUint32(p,true)!==0x02014b50)bad();
+    const flag=v.getUint16(p+8,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),at=v.getUint32(p+42,true),raw=u.subarray(p+46,p+46+nl);
+    if(flag&1)throw Error('Ese paquete tiene contraseña o está protegido.');if(at+30>u.length||v.getUint32(at,true)!==0x04034b50)bad();
+    const d=at+30+v.getUint16(at+26,true)+v.getUint16(at+28,true);if(d+cs>u.length)bad();
+    out.push({name:new TextDecoder().decode(raw).replaceAll('\\','/'),raw,flag:flag&0x800,method:v.getUint16(p+10,true),crc:v.getUint32(p+16,true),size:v.getUint32(p+24,true),data:u.subarray(d,d+cs)});
+    p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+  return out}
+async function inflate(e){if(!e.method)return e.data;if(e.method!==8)throw Error('Compresión no compatible');return new Uint8Array(await new Response(new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+const loose=t=>JSON.parse(t.replace(/^\uFEFF/,'').replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[^]*?\*\//g,m=>m[0]==='"'?m:'').replace(/,(\s*[}\]])/g,'$1'));
+const FACE={head_east:[22,6,6,16,-1],head_west:[0,6,6,16,1],foot_east:[22,28,6,16,-1],foot_west:[0,28,6,16,1],head_north:[6,0,16,6,2],foot_south:[22,22,16,6,'v']};
+let pack=null;
+async function readPack(file,fname){
+  const all=unzip(new Uint8Array(await file.arrayBuffer())),find=n=>all.filter(e=>e.name===n||e.name.endsWith('/'+n)).sort((a,b)=>a.name.length-b.name.length)[0];
+  let meta=find('pack.mcmeta'),kind='java';if(!meta){meta=find('manifest.json');kind='bedrock'}
+  if(!meta)throw Error('Ese archivo no es un paquete de texturas de Minecraft.');
+  if(kind==='bedrock'&&!/"resources"/.test(new TextDecoder().decode(await inflate(meta))))throw Error('Ese archivo de Bedrock no es un paquete de texturas.');
+  const root=meta.name.slice(0,meta.name.lastIndexOf('/')+1),es=all.filter(e=>e.name.startsWith(root)&&e.name!==root).map(e=>root?{...e,name:e.name.slice(root.length),raw:new TextEncoder().encode(e.name.slice(root.length)),flag:0x800}:e),by=new Map(es.map(e=>[e.name,e]));
+  const pic=async n=>{const e=by.get(n);if(!e)return null;try{const i=await createImageBitmap(new Blob([await inflate(e)]));return i.width<16||i.height<i.width?null:i}catch{return null}};
+  const found={};
+  for(const[id]of BEDS){
+    if(kind==='bedrock'){const im=await pic(`textures/entity/bed/${id==='light_gray'?'silver':id}.png`);if(!im)continue;
+      const k=im.width/64,c=mk(im.width,im.width),g=c.getContext('2d'),cp=(a,b,w,h,x,y)=>g.drawImage(im,a*k,b*k,w*k,h*k,x*k,y*k,w*k,h*k);
+      cp(6,0,16,6,6,0);cp(22,0,16,6,22,22);cp(0,6,28,16,0,6);cp(0,22,28,16,0,28);cp(28,6,16,16,28,6);cp(28,22,16,16,28,28);[[0,38],[12,38],[0,44],[12,44]].forEach(([a,b],i)=>cp(a,b,12,6,50,6*i));found[id]={im:c,k,o:0};continue}
+    const im=await pic(`assets/minecraft/textures/entity/bed/${id}.png`);
+    if(im){const c=mk(im.width,im.width);c.getContext('2d').drawImage(im,0,0);found[id]={im:c,k:im.width/64,o:0};continue}
+    const T={};for(const f of['head_up','foot_up',...Object.keys(FACE)])T[f]=await pic(`assets/minecraft/textures/block/${id}_bed_${f}.png`);
+    const some=Object.values(T).filter(Boolean);if(!some.length)continue;
+    const k=Math.max(...some.map(i=>i.width))/16,c=mk(64*k,64*k),g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(sheet,IDX[id]*64,0,64,64,0,0,64*k,64*k);
+    const put=(i,x,y)=>i&&(g.clearRect(x*k,y*k,16*k,16*k),g.drawImage(i,0,0,i.width,i.width,x*k,y*k,16*k,16*k));put(T.head_up,6,6);put(T.foot_up,6,28);
+    for(const f in FACE){const i=T[f];if(!i)continue;const[x,y,w,q,a]=FACE[f],n=i.width/16;g.save();g.translate((x+w/2)*k,(y+q/2)*k);a==='v'?g.scale(1,-1):g.rotate(a*Math.PI/2);g.drawImage(i,0,7*n,16*n,6*n,-8*k,-3*k,16*k,6*k);g.restore()}
+    found[id]={im:c,k,o:0}}
+  return{kind,es,by,found,file,name:fname.replace(/\.(zip|mcpack|mcaddon)$/i,'')}}
+async function merge(f,ids,name){
+  const java=pack.kind==='java',drop=new Set,has=n=>pack.by.has(n);
+  if(java)for(const id of ids){
+    const own=['head','foot'].map(k=>`assets/minecraft/models/block/${id}_bed_${k}.json`);
+    if(own.some(has)||has(`assets/minecraft/blockstates/${id}_bed.json`)){
+      const T=k=>`minecraft:block/${id}_bed_${k}`,add=(k,t)=>{const n=`assets/minecraft/models/block/${id}_bed_${k}.json`;if(!f.some(x=>x[0]===n))f.push([n,JSON.stringify({parent:`minecraft:block/template_bed_${k}`,textures:Object.fromEntries(t.map(q=>[q,T(k+'_'+q)]))},null,2)])};
+      add('head',['east','up','west']);add('foot',['east','south','up','west']);drop.add(`assets/minecraft/blockstates/${id}_bed.json`)}
+    const re=new RegExp(`^[^/]+/assets/minecraft/textures/(entity/bed/${id}|block/${id}_bed_[a-z_]+)\\.png$`);for(const e of pack.es)if(!e.name.startsWith('assets/')&&re.test(e.name))drop.add(e.name)}
+  else{for(const x of[...f])drop.add(x[0].replace(/png$/,'tga'));
+    try{const m=loose(new TextDecoder().decode(await inflate(pack.by.get('manifest.json'))));m.header.uuid=uuid();m.header.name=name;for(const q of m.modules)q.uuid=uuid();f.push(['manifest.json',JSON.stringify(m,null,2)])}catch{}}
+  for(const x of f){drop.add(x[0]);drop.add(x[0]+'.mcmeta')}
+  return zip([...pack.es.filter(e=>!drop.has(e.name)).map(e=>[e.name,null,e]),...f])}
+async function openPack(file,fname=file.name||'Mi pack',quiet){
+  try{const q=await readPack(file,fname);pack=q;for(const k in bases)delete bases[k];Object.assign(bases,q.found);put('pack',{file,name:fname});packUI();
+    const n=Object.keys(q.found).length;if(!quiet)toast(n?`Pack abierto. Trae ${n} ${n===1?'cama propia':'camas propias'}.`:'Pack abierto. No trae camas propias, así que se ven las del juego.')}
+  catch(e){if(quiet)put('pack');else toast(String(e.message||e))}}
+function closePack(){pack=null;for(const k in bases)delete bases[k];put('pack');packUI();toast('Pack quitado. Ahora harás uno nuevo.')}
+function packUI(){
+  $('pkN').textContent=pack?pack.name:'Pack nuevo';$('pkI').textContent=pack?(pack.kind==='java'?'Java':'Bedrock')+', se conserva todo lo demás':'O agrega camas a uno que ya tengas';
+  $('pkO').textContent=pack?'Cambiar':'Abrir pack';$('pkX').hidden=!pack;$('pack').classList.toggle('on',!!pack);
+  for(const[id]of BEDS)thumb(id);sync()}
+const uuid=()=>{const r=crypto.getRandomValues(new Uint8Array(16));r[6]=r[6]&15|64;r[8]=r[8]&63|128;const h=[...r].map(x=>x.toString(16).padStart(2,'0')).join('');return[h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-')};
+
+async function build(kind,S,name,desc,step=()=>{}){
+  const ids=BEDS.map(b=>b[0]).filter(i=>beds[i]),f=[],J=o=>JSON.stringify(o,null,2);let n=0;
+  if(pack)kind=pack.kind;else if(kind==='java')f.push(['pack.mcmeta',J({pack:{pack_format:15,supported_formats:{min_inclusive:15,max_inclusive:9999},min_format:15,max_format:9999,description:desc||name}})],['pack.png',await png($('icon'))]);
+  else f.push(['manifest.json',J({format_version:2,header:{name,description:desc||name,uuid:uuid(),version:[1,0,0],min_engine_version:[1,20,0]},modules:[{type:'resources',uuid:uuid(),version:[1,0,0]}]})],['pack_icon.png',await png($('icon'))]);
+  for(const id of ids){
+    step(++n,ids.length);await new Promise(r=>setTimeout(r));
+    if(kind==='bedrock'){f.push([`textures/entity/bed/${id==='light_gray'?'silver':id}.png`,await png(atlas(id,S,BEDROCK))]);continue}
+    const A='assets/minecraft/',T=k=>`minecraft:block/${id}_bed_${k}`;
+    f.push([`${A}textures/entity/bed/${id}.png`,await png(atlas(id,S,JAVA))]);
+    const t=blocks(id,S),all=beds[id].parts.includes('head');
+    for(const k in t)if(k!=='head_north'||all)f.push([`${A}textures/block/${id}_bed_${k}.png`,await png(t[k])]);
+    if(all)f.push([`${A}models/block/${id}_bed_head.json`,J({parent:'minecraft:block/template_bed_head',textures:{east:T('head_east'),up:T('head_up'),west:T('head_west'),north:T('head_north')}})])}
+  return pack?merge(f,ids,name):zip(f)}
+
+const ed=$('ed'),v3=$('v3');let view={s:1,x:0,y:0},cur,dirty=true,yaw=-.62,pitch=.33,dist=52;
+const size=c=>{const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d};
+const corners=b=>{const h=b.w*b.img.height/b.img.width,a=b.rot*Math.PI/180,C=Math.cos(a),N=Math.sin(a);return[[-1,-1],[1,-1],[1,1],[-1,1],[0,-1]].map(([i,j])=>{const x=i*b.w/2,y=j*h/2;return[b.x+x*C-y*N,b.y+x*N+y*C]})};
+const scr=([x,y])=>[view.x+x*view.s,view.y+y*view.s];
+function handles(b){const p=corners(b).map(scr),a=b.rot*Math.PI/180,d=42*(devicePixelRatio||1);p[4]=[p[4][0]+Math.sin(a)*d,p[4][1]-Math.cos(a)*d];return p}
+function draw(){
+  dirty=false;if(!sheet)return;
+  const d=size(ed),g=ed.getContext('2d'),b=beds[sel],see=shown(b),R=box(see);
+  const pad=(b?68:28)*d,low=b?30*d:150*d;
+  view.s=Math.max(2,Math.min((ed.width-2*pad)/R[2],(ed.height-pad-low)/R[3]));
+  view.x=ed.width/2-(R[0]+R[2]/2)*view.s;view.y=pad+(ed.height-pad-low)/2-(R[1]+R[3]/2)*view.s;
+  cur=cross(sel,16);g.clearRect(0,0,ed.width,ed.height);
+  const s=view.s;
+  if(b&&picked){g.save();g.globalAlpha=.28;g.translate(view.x,view.y);place(g,b,s);g.restore()}
+  g.fillStyle='#0004';g.beginPath();for(const q of see)g.rect(view.x+q[0]*s+6*d,view.y+q[1]*s+8*d,q[2]*s,q[3]*s);g.fill();
+  g.imageSmoothingEnabled=s<16;for(const q of see)g.drawImage(cur,q[0]*16,q[1]*16,q[2]*16,q[3]*16,view.x+q[0]*s,view.y+q[1]*s,q[2]*s,q[3]*s);
+  const on=!!(b&&picked),m=$('mini');m.hidden=!on;
+  if(on){
+    const p=handles(b),line=(w,c)=>{g.lineWidth=w*d;g.strokeStyle=c;g.beginPath();for(let i=0;i<4;i++)g[i?'lineTo':'moveTo'](...p[i]);g.closePath();g.moveTo((p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2);g.lineTo(...p[4]);g.stroke()};
+    line(4,'#1b1a20');line(2,'#fff');
+    for(let i=0;i<4;i++){const[x,y]=p[i],r=8*d;g.fillStyle='#fff';g.strokeStyle='#1b1a20';g.lineWidth=2*d;g.beginPath();g.rect(x-r,y-r,2*r,2*r);g.fill();g.stroke()}
+    const w=m.offsetWidth,h=m.offsetHeight,q=(v,a,b)=>Math.max(a,Math.min(b,v));
+    m.style.transform=`translate(${q(p[4][0]/d-w/2,4,ed.width/d-w-4)}px,${q(p[4][1]/d-h/2,4,ed.height/d-h-4)}px)`}
+  const sc=$('skc').getContext('2d');sc.clearRect(0,0,336,528);sc.imageSmoothingEnabled=!!b;sc.drawImage(cur,0,0,336,528);
+  scene(cur);thumb(sel,cur)}
+const ask=()=>{if(!dirty){dirty=true;requestAnimationFrame(draw)}};
+const F0=a=>Math.min(2.05,a*1.5);let W3=null,drift=0;
+function grass(){
+  let n=11;const pick=k=>{n=(n*16807)%2147483647;return Math.floor(n/2147483647*k)};
+  const C=[[68, 131, 41], [77, 142, 48], [85, 151, 55], [100, 167, 67]],m='0201202110220022223221201320210220210030101021311310112131133033002120011001212033013313031320302110201010110303301331301301123011211221321030203313101011322312011210233020212030203321011002002020220102010121331211202100211032031023123322020202120302131312';
+  const c=mk(128,128),g=c.getContext('2d');
+  for(let b=0;b<64;b++){const q=pick(4);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const[u,v]=[[x,y],[y,15-x],[15-x,15-y],[15-y,x]][q];g.fillStyle=`rgb(${C[+m[v*16+u]]})`;g.fillRect((b&7)*16+x,(b>>3)*16+y,1,1)}}
+  return c}
+function world(){
+  const gl=v3.getContext('webgl2',{antialias:true,alpha:false});if(!gl)return null;
+  const sh=(t,c)=>{const o=gl.createShader(t);gl.shaderSource(o,c);gl.compileShader(o);return o},P=gl.createProgram();
+  gl.attachShader(P,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec3 p;in vec2 t;in float s;uniform vec4 r;uniform vec2 a;uniform float z;uniform float n;out vec2 q;out float h;out vec2 f;
+void main(){vec3 o=p-vec3(8.,5.,16.);o.x+=n;float u=o.x*r.x+o.z*r.y,w=o.z*r.x-o.x*r.y;float y=o.y*r.z-w*r.w,d=z-(w*r.z+o.y*r.w);
+gl_Position=vec4(u*a.y/a.x,y*a.y-.13*d,(d*6004.-48000.)/5996.,d);q=t;h=s;f=o.xz;}`));
+  gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec2 q;in float h;in vec2 f;uniform sampler2D m;uniform vec3 k;uniform float e;uniform vec4 c;out vec4 o;
+void main(){if(c.a>0.){o=c;return;}if(c.a<0.){o=vec4(c.rgb*h,.8*(1.-smoothstep(700.,2000.,length(f))));return;}vec4 v=texture(m,q);o=vec4(mix(v.rgb*h,k,(1.-exp(-pow(max(length(f)-70.,0.)/330.,1.35)))*e),1.);}`));
+  gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))return null;gl.useProgram(P);
+  const U=n=>gl.getUniformLocation(P,n),geo={},T={grass:grass()};
+  const Q=(k,p,u,v,t,l)=>{const w=u.map((n,i)=>n+v[i]-p[i]),b=geo[k]=geo[k]||[],V=(c,x,y)=>b.push(...c,x,y,l),[a,d,A,D]=t;V(p,a,d);V(u,A,d);V(v,a,D);V(v,a,D);V(u,A,d);V(w,A,D)};
+  const box3=(x,y,z,X,Y,Z,top,side,tt,ts)=>{const h=Y-y;
+    Q(top,[x,Y,z],[X,Y,z],[x,Y,Z],tt||[0,0,(X-x)/16,(Z-z)/16],1);Q(top,[x,y,Z],[X,y,Z],[x,y,z],tt||[0,0,(X-x)/16,(Z-z)/16],.5);
+    for(const[p,u,v,n,l]of[[[X,Y,z],[x,Y,z],[X,y,z],X-x,.8],[[x,Y,Z],[X,Y,Z],[x,y,Z],X-x,.8],[[x,Y,z],[x,Y,Z],[x,y,z],Z-z,.64],[[X,Y,Z],[X,Y,z],[X,y,Z],Z-z,.64]])Q(side,p,u,v,ts||[0,0,n/16,h/16],l)};
+  const G=4096;Q('grass',[-G,0,-G],[G,0,-G],[-G,0,G],[-G/128,-G/128,G/128,G/128],1);
+  const fixed=Object.keys(geo);
+  {let n=5;const rnd=()=>(n=(n*16807)%2147483647)/2147483647,N=44,S=104,H=new Set;
+    for(let i=0;i<30;i++){let x=Math.floor(rnd()*N),z=Math.floor(rnd()*N);for(let k=4+Math.floor(rnd()*11);k--;){H.add(x+','+z);rnd()<.62?x+=rnd()<.5?1:-1:z+=rnd()<.5?1:-1}}
+    const t=[0,0,1,1],y=250,Y=274;for(const c of H){const[a,b]=c.split(',').map(Number),x=(a-N/2)*S,z=(b-N/2)*S,X=x+S,Z=z+S,no=(i,j)=>!H.has((a+i)+','+(b+j));
+      if(Math.hypot(x,z)<330)continue;
+      Q('cloud',[x,y,Z],[X,y,Z],[x,y,z],t,.93);Q('cloud',[x,Y,z],[X,Y,z],[x,Y,Z],t,1);
+      if(no(0,-1))Q('cloud',[X,Y,z],[x,Y,z],[X,y,z],t,.97);if(no(0,1))Q('cloud',[x,Y,Z],[X,Y,Z],[x,y,Z],t,.97);if(no(-1,0))Q('cloud',[x,Y,z],[x,Y,Z],[x,y,z],t,.985);if(no(1,0))Q('cloud',[X,Y,Z],[X,Y,z],[X,y,Z],t,.985)}}
+  const c=(x,y,w,h)=>[x/28,y/44,(x+w)/28,(y+h)/44];
+  Q('bed',[0,9,0],[16,9,0],[0,9,32],c(6,6,16,32),1);Q('bed',[0,3,0],[16,3,0],[0,9,0],c(6,0,16,6),.8);Q('bed',[0,9,32],[16,9,32],[0,3,32],c(6,38,16,6),.8);
+  Q('bed',[0,3,0],[0,9,0],[0,3,32],c(0,6,6,32),.64);Q('bed',[16,9,0],[16,3,0],[16,9,32],c(22,6,6,32),.64);
+  for(const[x,z]of[[0,0],[13,0],[0,29],[13,29]]){const t=(a,b)=>[a/1024,b/64,(a+3)/1024,(b+3)/64];box3(x,0,z,x+3,3.02,z+3,'leg','leg',t(56,0),t(53,3))}
+  Q('shade',[-1.5,.12,-1.5],[19,.12,-1.5],[-1.5,.12,35],[0,0,1,1],1);Q('shade',[0,.16,0],[16,.16,0],[0,.16,32],[0,0,1,1],1);
+  const A=['p','t','s'].map(n=>gl.getAttribLocation(P,n)),M={};
+  for(const k in geo){const v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(geo[k]),gl.STATIC_DRAW);
+    [3,2,1].forEach((n,i)=>{gl.enableVertexAttribArray(A[i]);gl.vertexAttribPointer(A[i],n,gl.FLOAT,false,24,[0,12,20][i])});M[k]={v,n:geo[k].length/6}}
+  const X=gl.getExtension('EXT_texture_filter_anisotropic');
+  const tex=(im,smooth,mip=true)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);if(im)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+    const w=smooth?gl.CLAMP_TO_EDGE:gl.REPEAT,S=(a,b)=>gl.texParameteri(gl.TEXTURE_2D,a,b);S(gl.TEXTURE_WRAP_S,w);S(gl.TEXTURE_WRAP_T,w);S(gl.TEXTURE_MAG_FILTER,smooth?gl.LINEAR:gl.NEAREST);S(gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.NEAREST);
+    if(X&&smooth)gl.texParameterf(gl.TEXTURE_2D,X.TEXTURE_MAX_ANISOTROPY_EXT,8);if(im&&mip)gl.generateMipmap(gl.TEXTURE_2D);return t};
+  for(const k of fixed)M[k].t=tex(T[k]);M.leg.t=tex(sheet,false,false);M.bed.t=tex(null,true);M.shade.t=M.cloud.t=M.bed.t;
+  const K=gl.createProgram();gl.attachShader(K,sh(gl.VERTEX_SHADER,`#version 300 es
+out vec2 v;void main(){v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(v,1.,1.);}`));
+  gl.attachShader(K,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec2 v;uniform vec4 r;uniform vec2 a;out vec4 o;
+void main(){float x=v.x*a.x/a.y,y=(v.y+.13)/a.y,w=-y*r.w-r.z;vec3 d=normalize(vec3(x*r.x-w*r.y,y*r.z-r.w,x*r.y+w*r.x));
+float e=max(d.y,0.);vec3 c=mix(vec3(.655,.82,.985),vec3(.47,.68,.97),smoothstep(0.,.3,e));c=mix(c,vec3(.33,.56,.92),smoothstep(.25,.9,e));o=vec4(c,1.);}`));gl.linkProgram(K);
+  const kr=gl.getUniformLocation(K,'r'),ka=gl.getUniformLocation(K,'a'),none=gl.createVertexArray();
+  gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform3f(U('k'),.655,.82,.985);
+  const ur=U('r'),ua=U('a'),ue=U('e'),uc=U('c'),uz=U('z'),un=U('n');
+  return x=>{
+    gl.viewport(0,0,v3.width,v3.height);gl.clear(gl.DEPTH_BUFFER_BIT);
+    const asp=v3.width/v3.height,cam=[Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch)];
+    gl.useProgram(K);gl.uniform4f(kr,...cam);gl.uniform2f(ka,asp,F0(asp));gl.bindVertexArray(none);gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(P);gl.uniform1f(un,0);gl.uniform4f(ur,...cam);gl.uniform1f(uz,dist);gl.uniform2f(ua,asp,F0(asp));
+    if(x){gl.bindTexture(gl.TEXTURE_2D,M.bed.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,x);gl.generateMipmap(gl.TEXTURE_2D)}
+    const go=(k,off,cnt)=>{gl.bindVertexArray(M[k].v);gl.bindTexture(gl.TEXTURE_2D,M[k].t);gl.drawArrays(gl.TRIANGLES,off||0,cnt||M[k].n)};
+    gl.uniform4f(uc,0,0,0,0);for(const k of fixed){gl.uniform1f(ue,1);go(k)}
+    gl.uniform4f(uc,.05,.12,.03,.3);gl.enable(gl.BLEND);go('shade');gl.disable(gl.BLEND);
+    gl.uniform4f(uc,0,0,0,0);gl.uniform1f(ue,0);go('leg');go('bed');
+    gl.uniform4f(uc,1,1,1,-1);gl.uniform1f(un,drift);gl.enable(gl.BLEND);go('cloud');gl.disable(gl.BLEND)}}
+function scene(x){size(v3);if(W3===null){try{W3=world()||false}catch{W3=false}}if(W3)W3(x);else if(v3.getContext('2d'))draw3(v3,x,yaw,pitch)}
+{let t0=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');const tick=t=>{if(W3&&!calm.matches&&t-t0>45&&!$('dlg').open&&v3.getBoundingClientRect().bottom>0){drift=420*Math.sin(t/70000);t0=t;W3()}requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+v3.addEventListener('webglcontextlost',e=>{e.preventDefault();W3=false});v3.addEventListener('webglcontextrestored',()=>{W3=null;ask()});
+function draw3(c,x,yaw,pitch,bg){
+  const g=c.getContext('2d'),W=c.width,H=c.height,S=x.width/28,o=IDX[sel]*64;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);if(bg){g.fillStyle=bg;g.fillRect(0,0,W,H)}
+  const k=Math.min(W/38,H/34)*(c===v3?52/dist:1),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const P=(a,b,z)=>{a-=8;z-=16;b-=4;const u=a*cy+z*sy,w=-a*sy+z*cy;return[W/2+u*k,H/2+(w*sp-b*cp)*k]};
+  const quad=(p,u,v,fn,sh)=>{const A=P(...p),U=P(...u),V=P(...v),a=U[0]-A[0],b=U[1]-A[1],e=V[0]-A[0],f=V[1]-A[1];
+    if(a*f-b*e<=.01)return;g.save();g.setTransform(a,b,e,f,A[0],A[1]);fn();if(sh){g.fillStyle=`rgba(10,8,30,${sh})`;g.fillRect(0,0,1,1)}g.restore()};
+  const N=Math.max(0,cy),shade={t:0,n:.2,s:.2,e:.36,w:.36};
+  quad([-1,0,-1],[18,0,-1],[-1,0,34],()=>{g.fillStyle='#0b1c2a38';g.fillRect(0,0,1,1)});
+  g.imageSmoothingEnabled=false;
+  const box=(a,z)=>{const t=(sx,sy)=>()=>g.drawImage(sheet,o+sx,sy,3,3,0,0,1,1),A=a+3,Z=z+3;
+    quad([A,3,a&&z?z:z],[a,3,z],[A,0,z],t(53,3),shade.n);quad([a,3,Z],[A,3,Z],[a,0,Z],t(53,3),shade.s);
+    quad([a,3,z],[a,3,Z],[a,0,z],t(50,3),shade.w);quad([A,3,Z],[A,3,z],[A,0,Z],t(50,3),shade.e)};
+  [[0,0],[13,0],[0,29],[13,29]].sort((p,q)=>P(p[0],0,p[1])[1]-P(q[0],0,q[1])[1]).forEach(p=>box(...p));
+  g.imageSmoothingEnabled=true;
+  const im=(X,Y,w,h)=>()=>g.drawImage(x,X*S,Y*S,w*S,h*S,0,0,1,1);
+  quad([0,3,0],[16,3,0],[0,9,0],im(6,0,16,6),shade.n);quad([0,9,32],[16,9,32],[0,3,32],im(6,38,16,6),shade.s);
+  quad([0,3,0],[0,9,0],[0,3,32],im(0,6,6,32),shade.w);quad([16,9,0],[16,3,0],[16,9,32],im(22,6,6,32),shade.e);
+  quad([0,9,0],[16,9,0],[0,9,32],im(6,6,16,32),0)}
+function thumb(id,x=cross(id,8)){const c=$('t-'+id),g=c.getContext('2d'),S=x.width/28;g.imageSmoothingQuality='high';g.imageSmoothingEnabled=!!beds[id];g.clearRect(0,0,c.width,c.height);g.drawImage(x,6*S,6*S,16*S,32*S,0,0,c.width,c.height)}
+
+const snap=id=>beds[id]?{...beds[id]}:null;
+function mark(tag,id=sel){const l=hist.at(-1);if(tag&&l&&l.tag===tag&&l.id===id&&Date.now()-l.t<900){l.t=Date.now();return}hist.push({id,b:snap(id),tag,t:Date.now()});if(hist.length>80)hist.shift();$('undo').disabled=false}
+function undo(){const h=hist.pop();if(!h)return;if(h.b)beds[h.id]=h.b;else delete beds[h.id];choose(h.id);keep(h.id);$('undo').disabled=!hist.length}
+let db=null;const opened=new Promise(r=>{try{const q=indexedDB.open('taller-camas',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch{r()}});
+const put=(k,v)=>{try{const s=db&&db.transaction('k','readwrite').objectStore('k');s&&(v===undefined?s.delete(k):s.put(v,k))}catch{}};
+const timers={};const keep=id=>{clearTimeout(timers[id]);timers[id]=setTimeout(()=>{const b=beds[id];if(!b)return put('bed-'+id);const{img,...r}=b;put('bed-'+id,r)},250)};
+const getAll=()=>new Promise(r=>{if(!db)return r({});try{const o={},c=db.transaction('k').objectStore('k').openCursor();c.onsuccess=()=>{const q=c.result;if(q){o[q.key]=q.value;q.continue()}else r(o)};c.onerror=()=>r(o)}catch{r({})}});
+let tt;function toast(m,back){const t=$('toast');$('toastT').textContent=m;$('toastU').hidden=!back;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,back?7000:4500)}
+
+async function decode(blob){
+  const u=URL.createObjectURL(blob);
+  try{const i=new Image;i.src=u;await i.decode();let w=i.naturalWidth||1024,h=i.naturalHeight||1024;const k=Math.min(1,2048/Math.max(w,h));const c=mk(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);return c}
+  finally{URL.revokeObjectURL(u)}}
+const area=b=>{const[x,y,w,h]=box(rects(b));return[w,h,x+w/2,y+h/2]};
+function scaleTo(b,max){const[w,h,x,y]=area(b),a=b.rot*Math.PI/180,C=Math.abs(Math.cos(a)),N=Math.abs(Math.sin(a)),r=b.img.height/b.img.width;
+  b.w=max?Math.max(w*C+h*N,(w*N+h*C)/r):Math.min(w/(C+r*N),h/(N+r*C));b.x=x;b.y=y}
+function cover(b){const[w,h,x,y]=area(b),a=b.rot*Math.PI/180,C=Math.cos(a),N=Math.sin(a),c=Math.abs(C),n=Math.abs(N),r=b.img.height/b.img.width;
+  const ex=(w*c+h*n)/2,ey=(w*n+h*c)/2;b.w=Math.max(b.w,2*ex,2*ey/r);
+  const X=x-b.x,Y=y-b.y,mx=b.w/2-ex,my=b.w*r/2-ey,l=Math.max(-mx,Math.min(mx,X*C+Y*N)),t=Math.max(-my,Math.min(my,Y*C-X*N));b.x=x-(l*C-t*N);b.y=y-(l*N+t*C)}
+function toggle(b,k){
+  const now=[b.w,b.x,b.y],auto=b.fit&&b.fit.auto.every((v,i)=>v===now[i]),base=auto?b.fit.base:now,had=auto?b.fit.had:b.parts;
+  b.parts=b.parts.includes(k)?b.parts.filter(p=>p!==k):[...b.parts,k];[b.w,b.x,b.y]=base;
+  if(!b.parts.every(p=>had.includes(p)))cover(b);
+  b.fit={base,had,auto:[b.w,b.x,b.y]}}
+async function load(file,id=sel){
+  if(!file)return;let img;
+  try{img=await decode(file)}catch{return toast('No pude abrir ese archivo. Usa una imagen PNG, JPG, WEBP o GIF.')}
+  if(id!==sel)choose(id);mark();const p=beds[id];
+  const b=beds[id]={blob:file,img,x:14,y:22,w:16,rot:0,flip:false,alpha:p?p.alpha:1,parts:p?p.parts:TOP};
+  scaleTo(b,true);picked=true;keep(id);sync()}
+function choose(id){sel=id;picked=true;sync()}
+function count(){const n=Object.keys(beds).length;$('count').textContent=n?`${n} de 16 camas personalizadas`:'Ninguna cama personalizada todavía'}
+const lum=h=>{const[a,b,c]=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04?v/12.92:((v+.055)/1.055)**2.4});return .2126*a+.7152*b+.0722*c};
+const zv=w=>Math.round(1000*Math.log(w/3)/Math.log(50)),vz=v=>3*50**(v/1000);
+function sync(){
+  const B=BEDS[IDX[sel]],b=beds[sel];const R=document.documentElement.style;R.setProperty('--wool',B[2]);R.setProperty('--onwool',lum(B[2])>.2?'#211c2e':'#fff');$('name').textContent='Cama '+B[1].toLowerCase();
+  for(const[id]of BEDS){const e=$('b-'+id);e.setAttribute('aria-pressed',id===sel);e.classList.toggle('done',!!beds[id]);$('x-'+id).hidden=!beds[id]}
+  $('empty').hidden=!!b;$('changeT').textContent=b?'Cambiar imagen':'Cargar imagen';$('tools').hidden=!b;$('tools').style.display=b?'grid':'none';$('tip').hidden=!!b;$('tip').textContent=`Las camas que no toques seguirán como en ${pack?'tu pack':'el juego original'}.`;$('emptyT').textContent=`Elige la imagen para la cama ${B[1].toLowerCase()}. También puedes arrastrarla o pegarla aquí.`;
+  if(b){$('zoom').value=zv(b.w);$('zoomO').textContent=Math.round(b.w/16*100)+' %';$('rot').value=b.rot;$('rotO').textContent=Math.round(b.rot)+'°';$('alpha').value=b.alpha*100;for(const k of['zoom','alpha']){const e=$(k);e.style.setProperty('--v',(e.value-e.min)/(e.max-e.min)*100+'%')}$('alphaO').textContent=Math.round(b.alpha*100)+' %';
+    for(const[k]of PARTS)for(const q of['k-','l-'])$(q+k).setAttribute('aria-pressed',b.parts.includes(k));$('all').disabled=b.parts.length===PARTS.length;$('all').style.visibility=$('all').disabled?'hidden':'';}
+  count();ask()}
+const edit=(fn,tag)=>{const b=beds[sel];if(!b)return;picked=true;mark(tag);fn(b);b.w=Math.min(150,Math.max(3,b.w));b.rot=((b.rot+180)%360+360)%360-180;keep(sel);sync()};
+
+$('beds').innerHTML=`<div id="pack"><b id="pkN"></b><span id="pkI"></span><div><button class="b" id="pkO"></button><button class="lk" id="pkX" hidden>Quitar</button></div></div>`+BEDS.map(([id,n])=>`<div class="slot"><button class="bed" id="b-${id}" aria-pressed="false"><canvas id="t-${id}" width="64" height="128"></canvas>${n}</button><button class="x" id="x-${id}" title="Borrar" aria-label="Borrar imagen de la cama ${n.toLowerCase()}" hidden><svg viewBox="0 0 12 12" width="14" height="14" stroke="currentColor" stroke-width="2"><path d="M1 1l10 10M11 1L1 11"/></svg></button></div>`).join('');
+for(const[id]of BEDS){$('b-'+id).onclick=()=>choose(id);$('x-'+id).onclick=()=>remove(id)}
+$('pkO').onclick=()=>{$('pkF').value='';$('pkF').click()};$('pkX').onclick=closePack;$('pkF').onchange=e=>{const f=e.target.files[0];if(f)openPack(f)};
+const pick=()=>{loadFor=sel;$('file').value='';$('file').click()};
+$('pick').onclick=$('change').onclick=pick;$('file').onchange=e=>load(e.target.files[0],loadFor);
+$('undo').onclick=undo;
+$('all').onclick=()=>edit(b=>{for(const[k]of PARTS)if(!b.parts.includes(k))toggle(b,k)});
+$('fill').onclick=()=>edit(b=>scaleTo(b,true));$('fit').onclick=()=>edit(b=>scaleTo(b,false));
+$('zoom').oninput=e=>edit(b=>b.w=vz(+e.target.value),'z');$('rot').oninput=e=>edit(b=>b.rot=Math.min(179.99,+e.target.value),'r');$('alpha').oninput=e=>edit(b=>b.alpha=e.target.value/100,'a');
+const turn=()=>edit(b=>b.rot+=90),mirror=()=>edit(b=>b.flip=!b.flip);$('flip').onclick=mirror;
+function remove(id=sel){if(!beds[id])return;mark(0,id);delete beds[id];keep(id);thumb(id);sync();toast(`Imagen de la cama ${BEDS[IDX[id]][1].toLowerCase()} borrada.`,true)}
+$('toastU').onclick=()=>{$('toast').hidden=true;undo()};
+$('del').onclick=()=>remove();
+const NAMES={head:'Cabecera',pillow:'Almohada',blanket:'Manta',left:'Lado izquierdo',right:'Lado derecho',foot:'Frente'};
+$('sk').innerHTML='<canvas id="skc" width="336" height="528" aria-hidden="true"></canvas>'+PARTS.map(([k])=>{const[x,y,w,q]=FLAP[k]||RECT[k];return`<button id="k-${k}" data-k="${k}" tabindex="-1" aria-label="${NAMES[k]}" title="${NAMES[k]}" style="left:${x/.28}%;top:${y/.44}%;width:${w/.28}%;height:${q/.44}%"></button>`}).join('');
+$('pl').innerHTML=Object.keys(NAMES).map(k=>`<button id="l-${k}" data-k="${k}"><i><svg viewBox="0 0 9 9" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 4h1v1h1v1h1V5h1V4h1V3h1V2h1v1H7v1H6v1H5v1H4v1H3V6H2V5H1z"/></svg></i>${NAMES[k]}</button>`).join('');
+for(const e of document.querySelectorAll('#parts [data-k]')){const k=e.dataset.k,hi=on=>{for(const q of['k-','l-'])$(q+k).classList.toggle('hi',on)};e.onmouseenter=()=>hi(true);e.onmouseleave=()=>hi(false);
+  e.onclick=()=>{const b=beds[sel];if(!b)return;if(b.parts.length===1&&b.parts[0]===k)return toast('Deja al menos una parte activada, o borra la imagen.');edit(b=>toggle(b,k))}}
+
+const pts=new Map;let act=null;
+const pos=e=>{const r=ed.getBoundingClientRect(),d=devicePixelRatio||1;return[(e.clientX-r.left)*d,(e.clientY-r.top)*d]};
+const pair=()=>{const[a,b]=[...pts.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),a:Math.atan2(b[1]-a[1],b[0]-a[0]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
+const same=(a,b)=>a.x===b.x&&a.y===b.y&&a.w===b.w&&a.rot===b.rot;
+const inBed=p=>rects(beds[sel]).some(r=>{const x=(p[0]-view.x)/view.s-r[0],y=(p[1]-view.y)/view.s-r[1];return x>=0&&y>=0&&x<=r[2]&&y<=r[3]});
+const inImg=p=>{const b=beds[sel],x=(p[0]-view.x)/view.s-b.x,y=(p[1]-view.y)/view.s-b.y,a=b.rot*Math.PI/180,C=Math.cos(a),N=Math.sin(a);return Math.abs(x*C+y*N)<=b.w/2&&Math.abs(y*C-x*N)<=b.w*b.img.height/b.img.width/2};
+const start=(m,p,b=beds[sel],i=0)=>({m,p,o:{...b},c:scr([b.x,b.y]),k:corners(b)[i],fix:corners(b)[(i+2)%4]});
+let grip=0;
+const letGo=()=>{if(picked){picked=false;ask()}};
+function hit(p){const d=devicePixelRatio||1,i=picked?handles(beds[sel]).slice(0,4).findIndex(h=>Math.hypot(h[0]-p[0],h[1]-p[1])<22*d):-1;
+  if(i>=0)grip=i;return i>=0?'size':inImg(p)&&(picked||inBed(p))?'move':null}
+let out=false;
+ed.onpointerdown=e=>{if(!beds[sel]||e.button)return;const p=pos(e);
+  if(!pts.size){const m=hit(p);if(!m)return letGo();out=m==='move'&&!inBed(p);picked=true;mark();act=start(m,p,beds[sel],grip);ask()}
+  try{ed.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,p);if(pts.size===2){out=false;act={m:'pinch',s:pair(),o:{...beds[sel]}}}ed.classList.add('grab')};
+function drag(p){const b=beds[sel],o=act.o,lim=w=>Math.min(150,Math.max(3,w));if(!b)return;
+  if(act.m==='pinch'){if(pts.size<2)return;const q=pair();b.w=lim(o.w*q.d/act.s.d);b.rot=o.rot+(q.a-act.s.a)*180/Math.PI;b.x=o.x+(q.x-act.s.x)/view.s;b.y=o.y+(q.y-act.s.y)/view.s}
+  else if(act.m==='move'){if(!act.go&&Math.hypot(p[0]-act.p[0],p[1]-act.p[1])<4*(devicePixelRatio||1))return;act.go=true;b.x=o.x+(p[0]-act.p[0])/view.s;b.y=o.y+(p[1]-act.p[1])/view.s;if(Math.abs(b.x-14)<.3)b.x=14}
+  else if(act.m==='size'){const F=act.fix,dx=act.k[0]-F[0],dy=act.k[1]-F[1],q=((act.k[0]+(p[0]-act.p[0])/view.s-F[0])*dx+(act.k[1]+(p[1]-act.p[1])/view.s-F[1])*dy)/(dx*dx+dy*dy);
+    b.w=lim(o.w*q);const n=b.w/o.w;b.x=F[0]+(o.x-F[0])*n;b.y=F[1]+(o.y-F[1])*n}
+  else{const an=q=>Math.atan2(q[0]-act.c[0],act.c[1]-q[1])*180/Math.PI,a=o.rot+an(p)-an(act.p),q=Math.round(a/90)*90;b.rot=Math.abs(a-q)<4?q:a}
+  b.rot=((b.rot+180)%360+360)%360-180;sync()}
+function done(){const h=hist.at(-1),b=beds[sel],still=h&&h.b&&b&&h.id===sel&&same(h.b,b);if(still){hist.pop();$('undo').disabled=!hist.length}act=null;ed.classList.remove('grab');keep(sel);return still}
+ed.onpointermove=e=>{const p=pos(e);if(!pts.has(e.pointerId)||!act){if(beds[sel]){const m=hit(p),c=m==='size'&&corners(beds[sel])[grip];ed.style.cursor=c?((c[0]-beds[sel].x)*(c[1]-beds[sel].y)>0?'nwse-resize':'nesw-resize'):m?'grab':'default'}return}pts.set(e.pointerId,p);drag(p)};
+ed.onpointerup=ed.onpointercancel=e=>{if(!pts.delete(e.pointerId))return;if(pts.size&&beds[sel]){const[p]=pts.values();act=start('move',p);act.go=true}else if(done()&&out)letGo()};
+const sp=$('spin');sp.onpointerdown=e=>{if(e.button||!beds[sel])return;try{sp.setPointerCapture(e.pointerId)}catch{}act=start('rot',pos(e))};
+sp.onpointermove=e=>{if(!act||act.m!=='rot')return;const p=pos(e);if(!act.go){if(Math.hypot(p[0]-act.p[0],p[1]-act.p[1])<5*(devicePixelRatio||1))return;act.go=true;mark()}drag(p)};
+sp.onpointerup=()=>{if(!act||act.m!=='rot')return;if(act.go)done();else{act=null;turn()}};sp.onpointercancel=()=>{if(act&&act.go)done();act=null};
+sp.onclick=e=>{if(!e.detail)turn()};
+ed.addEventListener('wheel',e=>{if(!beds[sel]||!picked)return;e.preventDefault();edit(b=>b.w*=Math.exp(-Math.sign(e.deltaY)*Math.min(60,Math.abs(e.deltaY))*.0013),'w')},{passive:false});
+ed.onkeydown=e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k&&beds[sel]&&picked){e.preventDefault();const s=e.shiftKey?1:.25;edit(b=>{b.x+=k[0]*s;b.y+=k[1]*s},'k')}};
+const near=28,far=140,setZ=d=>{dist=Math.min(far,Math.max(near,d));$('zv').value=100*Math.log(far/dist)/Math.log(far/near);ask()};setZ(dist);
+$('zv').oninput=e=>{dist=far*(near/far)**(e.target.value/100);ask()};$('zi').onclick=()=>setZ(dist/1.2);$('zo').onclick=()=>setZ(dist*1.2);
+$('pv').addEventListener('wheel',e=>{e.preventDefault();setZ(dist*Math.exp(Math.sign(e.deltaY)*Math.min(60,Math.abs(e.deltaY))*.002))},{passive:false});
+let vp=null;v3.onpointerdown=e=>{vp=[e.clientX,e.clientY];try{v3.setPointerCapture(e.pointerId)}catch{}};
+v3.onpointermove=e=>{if(!vp)return;yaw-=(e.clientX-vp[0])*.011;pitch=Math.min(1.5,Math.max(.14,pitch+(e.clientY-vp[1])*.009));vp=[e.clientX,e.clientY];ask()};v3.onpointerup=v3.onpointercancel=()=>vp=null;
+const st=$('stage');addEventListener('dragover',e=>{e.preventDefault();st.classList.add('drop')});addEventListener('dragleave',e=>{if(!e.relatedTarget)st.classList.remove('drop')});
+addEventListener('drop',e=>{e.preventDefault();st.classList.remove('drop');const f=e.dataTransfer.files[0];if(f)/\.(zip|mcpack)$/i.test(f.name)?openPack(f):load(f)});
+addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f&&!$('dlg').open)load(f)});
+addEventListener('keydown',e=>{if($('dlg').open)return;const k=e.key.toLowerCase();
+  if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();undo()}return}
+  if(e.altKey||e.repeat||!beds[sel]||!picked)return;
+  const f={delete:()=>remove(),backspace:()=>remove(),e:mirror,r:turn,escape:letGo}[k];if(f){e.preventDefault();f()}});
+const ro=new ResizeObserver(ask);ro.observe(ed);ro.observe(v3);
+
+const val=n=>[...document.getElementsByName(n)].find(r=>r.checked).value;
+const HINT={java:'Funciona en Java 1.20.1 y posteriores, incluidas las 26.x. Pon el .zip en la carpeta resourcepacks y actívalo en Opciones → Paquetes de recursos.',bedrock:'Abre el .mcpack y Minecraft lo importará. Luego actívalo en Ajustes → Recursos globales.'};
+function drawIcon(){const c=$('icon'),g=c.getContext('2d');
+  if(icon){g.setTransform(1,0,0,1,0,0);const k=Math.max(256/icon.width,256/icon.height);g.clearRect(0,0,256,256);g.imageSmoothingQuality='high';g.drawImage(icon,128-icon.width*k/2,128-icon.height*k/2,icon.width*k,icon.height*k);return}
+  const was=sel;if(!beds[sel])sel=Object.keys(beds)[0]||sel;draw3(c,cross(sel,16),-.62,.8,BEDS[IDX[sel]][2]);sel=was}
+function msg(t,bad){const m=$('msg');m.hidden=!t;m.textContent=t||'';m.classList.toggle('bad',!!bad)}
+function ui(){const k=pack?pack.kind:val('ed'),n=Object.keys(beds).length;for(const i of['dlI','dlD','dlE'])$(i).hidden=!!pack;$('dlg').querySelector('.top').style.display=pack?'block':'';$('dlP').hidden=!pack;
+  if(pack)$('dlP').textContent=`Se ${n===1?'cambiará 1 cama':`cambiarán ${n} camas`} en una copia de «${pack.name}». El resto del pack queda igual y tu archivo original no se toca.`;$('hint').textContent=HINT[k];$('inst').hidden=!(desk&&k==='java')}
+$('open').onclick=()=>{if(!Object.keys(beds).length)return toast('Primero carga una imagen en al menos una cama.');msg();drawIcon();ui();$('pn').value=pack?pack.name+' con camas':ownName;$('dlg').showModal()};
+$('close').onclick=()=>$('dlg').close();for(const r of document.getElementsByName('ed'))r.onchange=()=>{msg();ui()};
+$('dl').onsubmit=e=>e.preventDefault();
+$('iconB').onclick=()=>{$('iconF').value='';$('iconF').click()};
+$('iconF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{icon=await decode(f);put('icon',f);drawIcon()}catch{msg('No pude abrir esa imagen.',true)}};
+let ownName='Mis camas';$('pd').oninput=()=>put('pd',$('pd').value);$('pn').oninput=()=>{if(!pack)put('pn',ownName=$('pn').value)};
+async function make(where){
+  const k=pack?pack.kind:val('ed'),name=$('pn').value.trim()||'Mis camas',file=(name.replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/^[. ]+|[. ]+$/g,'')||'Mis camas')+(k==='java'?'.zip':'.mcpack');
+  $('save').disabled=$('inst').disabled=true;
+  try{
+    const z=await build(k,+val('res'),name,$('pd').value.trim(),(a,b)=>msg(`Generando cama ${a} de ${b}…`));
+    if(where==='mc'){const n=await desk.install(file,await z.arrayBuffer());msg(`Instalado: ${n}. Actívalo en Opciones → Paquetes de recursos.`)}
+    else if(desk&&desk.save){const n=await desk.save(file,await z.arrayBuffer());msg(n?`Guardado: ${n}`:'Guardado cancelado.',!n)}
+    else if(downloads){await downloads.save({filename:file,data:z});msg(`Listo: ${file}`)}
+    else if(window.claude){msg('Esta vista no permite descargar. Usa la app instalada.',true)}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);msg(`Listo: ${file}`)}
+  }catch(e){const c=String(e&&e.message||e).replace(/^Error invoking.*?Error: /,'');msg(/declin|cancel|denied/i.test(c+(e&&e.code||''))?'Descarga cancelada.':'No se pudo guardar: '+c,true)}
+  $('save').disabled=$('inst').disabled=false}
+$('save').onclick=()=>make('dl');$('inst').onclick=()=>make('mc');
+
+(async()=>{
+  const i=new Image;i.src=BASES;await i.decode();sheet=i;dirty=false;packUI();
+  if(window.claude&&claude.use)claude.use('downloads').then(d=>downloads=d).catch(()=>{});
+  await opened;const s=await getAll();
+  for(const[id]of BEDS){const r=s['bed-'+id];if(r&&!beds[id])try{beds[id]={...r,parts:r.parts||(r.cover==='all'?PARTS.map(p=>p[0]):r.cover==='blanket'?['blanket']:TOP),img:await decode(r.blob)};thumb(id)}catch{}}
+  if(s.icon)try{icon=await decode(s.icon)}catch{}
+  if(s.pn)ownName=s.pn;if(s.pack)await openPack(s.pack.file,s.pack.name,true);if(s.pd)$('pd').value=s.pd;
+  if(!beds[sel]){const f=BEDS.find(b=>beds[b[0]]);if(f)sel=f[0]}
+  sync();window.__ready=true})();
+window.__t={beds,build,unzip,inflate,openPack,bases,cross,atlas,blocks,JAVA,BEDROCK,sync,choose};
+}
+</script>
+</body>
+</html>
